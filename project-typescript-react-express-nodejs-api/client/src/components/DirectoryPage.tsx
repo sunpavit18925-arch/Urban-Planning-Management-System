@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { api } from '../api/client';
 import { DirectoryKind, DirectoryRecord, menuItems } from '../data/navigation';
+import { SkeletonTable } from './Skeleton';
 
 export function DirectoryPage({ kind, onUpdated }: { kind: DirectoryKind; onUpdated: () => Promise<void> }) {
   const [items, setItems] = useState<DirectoryRecord[]>([]);
@@ -42,7 +43,7 @@ export function DirectoryPage({ kind, onUpdated }: { kind: DirectoryKind; onUpda
     {error && !editing && <div className="alert-error" role="alert">{error}</div>}
     <div className="filter-bar"><input aria-label={`ค้นหา${title}`} placeholder="ค้นหาชื่อหรือหน่วยงาน..." value={search} onChange={e => setSearch(e.target.value)} /></div>
     {kind === 'administrators' && <p className="muted-sub">ทะเบียนผู้ประสานงานดูแลข้อมูลของแต่ละหน่วยงาน</p>}
-    {loading ? <div className="loading-box">กำลังโหลดข้อมูล...</div> : <div className="table-wrap"><table className="data-table">
+    {loading ? <SkeletonTable rows={6} columns={4} /> : <div className="table-wrap"><table className="data-table">
       <thead><tr><th>ชื่อรายการ</th><th>รายละเอียด / หน่วยงาน</th><th>สถานะ</th><th>จัดการ</th></tr></thead>
       <tbody>{visible.map(item => <tr key={item.id}><td>{item.name}</td><td>{item.detail || '—'}</td>
         <td><span className={`badge badge-${item.active ? 'green' : 'gray'}`}>{item.active ? 'ใช้งาน' : 'พักการใช้งาน'}</span></td>

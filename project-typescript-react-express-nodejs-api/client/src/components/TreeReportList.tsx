@@ -3,6 +3,7 @@ import { api } from '../api/client';
 import { geographyStatuses, matchesGeographyStatus } from '../data/geography';
 import type { ProvinceInfo, StepDefinition, UrbanPlan } from '../types/plan';
 import { PlanDetailModal } from './PlanDetailModal';
+import { SkeletonTable } from './Skeleton';
 
 export function TreeReportList({ group, steps, provinces, onBack, onUpdated, sourceData }: {
   group: string; steps: StepDefinition[]; provinces: ProvinceInfo[]; onBack: () => void; onUpdated: () => Promise<void>;
@@ -34,7 +35,7 @@ export function TreeReportList({ group, steps, provinces, onBack, onUpdated, sou
       <div className="row" id="info_bar"><h3 id="cp_value">{data ? `จำนวน ${data.total} ผัง` : ''}</h3></div><h4 id="print_search" /></div>
     <div className="container-fluid"><div className="row unprintable"><div id="div-btn" className="col-xs-5 col-md-6"><button className="btn btn-danger btn-md" id="btn_goback" style={{ marginTop: 6 }} onClick={onBack}>ย้อนกลับ</button></div></div>
       {error && <div className="alert-error" role="alert">{error} <button className="btn-sm" onClick={() => setRevision(value => value + 1)}>ลองอีกครั้ง</button></div>}
-      {!data && !error && <p className="loading-box">กำลังโหลดรายการผังเมือง...</p>}
+      {!data && !error && <SkeletonTable rows={6} columns={6} />}
       {data && <>
         {!isEvaluation && <section id="status_table" className="row info-frame"><span className="info-title">สรุปจำนวนผังตามสถานะขั้นตอนดำเนินการ</span><div><div className="table-responsive">
           <table className="table table-bordereds dpt-summary-table"><thead><tr><th>สถานะ</th><th>ขั้นตอนหลัก</th><th>ขั้นตอนย่อย 1</th><th>ขั้นตอนย่อย 2</th></tr></thead>

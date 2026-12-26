@@ -16,6 +16,7 @@ import { ReportCatalogPage } from './components/ReportCatalogPage';
 import { InteractiveMap } from './components/InteractiveMap';
 import { AccountsPage, AuthPanel } from './components/AuthPanel';
 import { HistoryPage, SystemPage } from './components/SystemPages';
+import { SkeletonTable } from './components/Skeleton';
 import { directoryTabs, DirectoryKind, getTab, menuItems, NavTab } from './data/navigation';
 import {
   ActivityLog,
@@ -312,7 +313,7 @@ export function App() {
           <div className="page-heading"><h1>{menuItems.find(item => item.id === tab)?.label}</h1><span>ระบบติดตามผังเมือง / {menuItems.find(item => item.id === tab)?.label}</span></div>
           {error && <div className="alert-error">{error}</div>}
           {loading ? (
-            <div className="loading-box">กำลังโหลดข้อมูล...</div>
+            <SkeletonTable rows={8} columns={7} />
           ) : (
             <>
               {tab === 'plans' &&

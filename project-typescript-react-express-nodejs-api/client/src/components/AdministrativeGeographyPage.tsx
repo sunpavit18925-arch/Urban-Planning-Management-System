@@ -4,6 +4,7 @@ import { geographyHash, geographyStatuses, GeographyRoute, getGeographyRoute, ma
 import { PHP_KETHS, PHP_REGIONS } from '../data/phpReference';
 import type { StepDefinition, UrbanPlan } from '../types/plan';
 import { PlanDetailModal } from './PlanDetailModal';
+import { SkeletonCards } from './Skeleton';
 
 const darkColors = ['#5d5d13', '#79345e', '#2a4722', '#1c7179', '#1c3e61'];
 
@@ -98,7 +99,7 @@ export function AdministrativeGeographyPage({ onBack, inspectorates = false }: {
         <button id="btn_backy" className="pull-left btn btn-danger btn-md" onClick={back}>ย้อนกลับ</button>
       </div></div>
       {error && <div className="alert-error dpt-geography-error unprintable" role="alert">{error} <button className="btn-sm" onClick={() => setRetry(value => value + 1)}>ลองอีกครั้ง</button></div>}
-      {!plans && !error && <p role="status" className="dpt-loading">กำลังโหลดข้อมูล...</p>}
+      {!plans && !error && <SkeletonCards count={4} />}
       {!route.report ? <div id="extra-content-area">
         <div id="extra-content-area-r1" className="col-xs-12 col-sm-5 col-md-4">
           <div className={`map-container${region || inspectorates ? ' dpt-region-map' : ''}`}><img className="a-img" src={inspectorates ? `/php/img/keth/${region ? region.id : 'main'}.png` : region ? `/php/img/map/${region.id}.jpg` : '/php/img/map/main.jpg'} alt={region ? `แผนที่${region.name}` : inspectorates ? 'แผนที่เขตตรวจราชการ 18 เขต' : 'แผนที่ประเทศไทยแบ่งตามขอบเขตการปกครอง 5 ภาค'} /></div>

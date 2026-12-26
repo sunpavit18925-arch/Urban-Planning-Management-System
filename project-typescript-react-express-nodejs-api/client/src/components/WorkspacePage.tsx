@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { api } from '../api/client';
+import { api, apiUrl } from '../api/client';
 import { menuItems } from '../data/navigation';
 import { PlanNote, RegionInfo, StepDefinition, UrbanPlan } from '../types/plan';
 import { downloadCsv } from '../utils/export';
 import { HealthBadge } from './HealthBadge';
+import { SkeletonTable } from './Skeleton';
 
 type Note = PlanNote & { planName: string; planCode: string };
 const healthLabels: Record<UrbanPlan['health'], string> = { on_track: 'มีความก้าวหน้า', slight_delay: 'ล่าช้าเล็กน้อย', moderate_delay: 'ล่าช้าปานกลาง', severe_delay: 'ล่าช้ามาก', unscheduled: 'ไม่ระบุวันดำเนินการ' };
@@ -71,7 +72,7 @@ export function WorkspacePage({ tab, plans, regions, steps, onOpenPlan }: {
     return <div className="panel"><h2>รายการหมายเหตุ</h2><p className="muted-sub">เลือกผังเมืองเพื่ออ่านหรือเพิ่มหมายเหตุ</p>
       <div className="filter-bar"><input placeholder="ค้นหาผังเมือง ผู้บันทึก หรือข้อความ..." aria-label="ค้นหาหมายเหตุ" value={search} onChange={e => setSearch(e.target.value)} /></div>
       {error && <div className="alert-error" role="alert">{error}</div>}
-      {notesLoading ? <div className="loading-box">กำลังโหลดข้อมูล...</div> : <div className="table-wrap"><table className="data-table"><thead><tr><th>วันที่</th><th>ผังเมือง</th><th>หมายเหตุ</th><th>ผู้บันทึก</th></tr></thead>
+      {notesLoading ? <SkeletonTable rows={5} columns={4} /> : <div className="table-wrap"><table className="data-table"><thead><tr><th>วันที่</th><th>ผังเมือง</th><th>หมายเหตุ</th><th>ผู้บันทึก</th></tr></thead>
         <tbody>{visible.map(note => <tr key={note.id}><td>{dateLabel(note.createdAt)}</td><td><button className="link-btn" onClick={() => onOpenPlan(note.planId)}>{note.planCode} · {note.planName}</button></td><td>{note.content}</td><td>{note.author}</td></tr>)}
           {!visible.length && <tr><td colSpan={4} className="empty-cell">ไม่พบหมายเหตุ</td></tr>}</tbody></table></div>}
     </div>;
@@ -89,7 +90,7 @@ export function WorkspacePage({ tab, plans, regions, steps, onOpenPlan }: {
     </div>
     {error && <div className="alert-error" role="alert">{error}</div>}
     {tab === 'export' && <p className="export-description">ดาวน์โหลดข้อมูลตามตัวกรองเป็นไฟล์ CSV สำหรับเปิดใน Excel รองรับข้อความภาษาไทย</p>}
-    {tab === 'export' && <p><a className="btn-secondary" href="/api/exports/plans.xlsx" download>ดาวน์โหลดข้อมูลทั้งหมดเป็น Excel (.xlsx)</a></p>}
+    {tab === 'export' && <p><a className="btn-secondary" href={apiUrl('/exports/plans.xlsx')} download>ดาวน์โหลดข้อมูลทั้งหมดเป็น Excel (.xlsx)</a></p>}
     {['status', 'progress'].includes(tab) && <div className="report-summary">
       <div><strong>{items.length}</strong><span>ผังเมืองทั้งหมด</span></div><div><strong>{items.filter(p => p.health === 'on_track').length}</strong><span>มีความก้าวหน้า</span></div>
       <div><strong>{items.filter(p => p.delayDays > 0).length}</strong><span>ต้องติดตามเร่งรัด</span></div><div><strong>{items.filter(p => p.effectiveStatus === 'มีผลบังคับใช้').length}</strong><span>มีผลบังคับใช้</span></div>

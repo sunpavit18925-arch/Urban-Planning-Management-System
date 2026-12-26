@@ -15,27 +15,76 @@ import { DirectoryKind, DirectoryRecord } from '../data/navigation';
 import { ImportPreview, PlanAttachment, PlanHistory } from '../types/operations';
 import { ModuleDefinition, ModuleRecord, FieldValue, MaintenanceReport, ScheduleRow, WorkflowStatus, ReportGroup } from '../types/modules';
 
-const BASE = '/api';
+const API_ORIGIN = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '');
+export const API_BASE = `${API_ORIGIN}/api`;
+export const apiUrl = (path: string) => `${API_BASE}${path.startsWith('/') ? path : `/${path}`}`;
 let csrfToken = '';
 let sessionReady = false;
+const CACHE_TTL_MS = 60_000;
+const responseCache = new Map<string, { data: unknown; timestamp: number }>();
+const inFlightGets = new Map<string, Promise<unknown>>();
+export function invalidateApiCache(prefix?: string): void {
+  if (!prefix) {
+    responseCache.clear();
+    return;
+  }
+  for (const key of responseCache.keys()) {
+    if (key.startsWith(prefix)) responseCache.delete(key);
+  }
+}
+export function peekApiCache<T>(path: string): T | undefined {
+  const entry = responseCache.get(path);
+  return entry ? (entry.data as T) : undefined;
+}
 export interface Account { id: number; username: string; name: string; role: 'superadmin' | 'admin' | 'guest'; active: boolean }
 export interface SessionInfo { enforced: boolean; user: Account | null; csrfToken: string }
 function rememberSession(session: SessionInfo): SessionInfo { csrfToken = session.csrfToken; sessionReady = true; return session; }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  if (!sessionReady && init?.method && !['GET', 'HEAD'].includes(init.method.toUpperCase()) && !['/auth/login', '/auth/view'].includes(path)) await request<SessionInfo>('/auth/session').then(rememberSession);
-  const headers = new Headers(init?.headers);
-  if (csrfToken && init?.method && !['GET', 'HEAD'].includes(init.method.toUpperCase())) headers.set('X-UPMS-CSRF', csrfToken);
-  if (!(init?.body instanceof FormData) && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
-  const res = await fetch(`${BASE}${path}`, {
-    ...init,
-    headers,
-  });
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({}));
-    throw new Error(body.error || `Request failed (${res.status})`);
+  const method = (init?.method ?? 'GET').toUpperCase();
+  const isGet = method === 'GET';
+  const cacheable = isGet && !path.startsWith('/auth/');
+
+  if (cacheable) {
+    const cached = responseCache.get(path);
+    if (cached && Date.now() - cached.timestamp < CACHE_TTL_MS) {
+      return cached.data as T;
+    }
+    const existing = inFlightGets.get(path);
+    if (existing) return existing as Promise<T>;
   }
-  return res.json() as Promise<T>;
+
+  if (!sessionReady && !['GET', 'HEAD'].includes(method) && !['/auth/login', '/auth/view'].includes(path)) {
+    await request<SessionInfo>('/auth/session').then(rememberSession);
+  }
+  const headers = new Headers(init?.headers);
+  if (csrfToken && !['GET', 'HEAD'].includes(method)) headers.set('X-UPMS-CSRF', csrfToken);
+  if (!(init?.body instanceof FormData) && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+
+  const exec = (async () => {
+    const res = await fetch(apiUrl(path), {
+      ...init,
+      credentials: 'include',
+      headers,
+    });
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      throw new Error(body.error || `Request failed (${res.status})`);
+    }
+    const data = (await res.json()) as T;
+    if (cacheable) {
+      responseCache.set(path, { data, timestamp: Date.now() });
+    } else if (!['GET', 'HEAD'].includes(method)) {
+      invalidateApiCache();
+    }
+    return data;
+  })();
+
+  if (cacheable) {
+    inFlightGets.set(path, exec);
+    exec.finally(() => { inFlightGets.delete(path); }).catch(() => {});
+  }
+  return exec;
 }
 
 export const api = {

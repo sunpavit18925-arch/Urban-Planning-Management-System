@@ -17,6 +17,14 @@ function matchesPassword(password: string, saved: string): boolean {
 }
 const publicUser = (item: ModuleRecord): PublicUser => ({ id: item.id, username: String(item.data.username), name: String(item.data.name), role: item.data.role as UserRole, active: Boolean(item.data.active) });
 
+function getCookieOptions(req: Request): { httpOnly: true; sameSite: 'strict' | 'lax' | 'none'; secure: boolean; path: string } {
+  const configured = (process.env.COOKIE_SAMESITE ?? '').toLowerCase();
+  const sameSite: 'strict' | 'lax' | 'none' =
+    configured === 'none' || configured === 'lax' || configured === 'strict' ? configured : 'strict';
+  const secure = sameSite === 'none' ? true : req.secure;
+  return { httpOnly: true, sameSite, secure, path: '/' };
+}
+
 export class AuthService {
   private readonly attempts = new Map<string, { failures: number; expires: number }>();
   readonly router = Router();
@@ -53,7 +61,7 @@ export class AuthService {
     this.router.post('/auth/logout', this.middleware, (req, res) => {
       const session = this.session(req);
       if (session) this.database.transaction(() => { this.database.deleteModule('_sessions', session.record.id); this.database.recordActivity('UPDATE', 'session', 'ออกจากระบบ'); });
-      res.clearCookie('upms_session', { path: '/', sameSite: 'strict', httpOnly: true }); res.json({ loggedOut: true });
+      res.clearCookie('upms_session', getCookieOptions(req)); res.json({ loggedOut: true });
     });
     this.router.use('/auth/users', this.middleware, (req, _res, next) => { if (this.currentUser(req)?.role !== 'superadmin') throw new DomainError('ต้องใช้สิทธิ์ผู้ดูแลสูงสุด', 403); next(); });
     this.router.get('/auth/users', (_req, res) => { res.json(this.database.listModules('_accounts').map(publicUser)); });
@@ -108,7 +116,7 @@ export class AuthService {
       this.database.putModule('_sessions', { tokenHash: digest(token), accountId: user.id, name: user.name, role: user.role, expires: Date.now() + 8 * 3600000, csrfToken });
       this.database.recordActivity('UPDATE', 'session', 'เข้าสู่ระบบหรือเปลี่ยนโหมดดูข้อมูล');
     }));
-    res.cookie('upms_session', token, { httpOnly: true, sameSite: 'strict', secure: req.secure, maxAge: 8 * 3600000, path: '/' });
+    res.cookie('upms_session', token, { ...getCookieOptions(req), maxAge: 8 * 3600000 });
     res.set('Cache-Control', 'no-store').json({ enforced: this.enforced, user, csrfToken });
   }
 

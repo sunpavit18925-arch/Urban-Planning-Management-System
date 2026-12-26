@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { api } from '../api/client';
+import { api, apiUrl } from '../api/client';
 import { ImportPreview } from '../types/operations';
 
 export function DataTransferPage({ onImported }: { onImported: () => Promise<void> }) {
@@ -35,7 +35,7 @@ export function DataTransferPage({ onImported }: { onImported: () => Promise<voi
 
   return <div className="panel data-transfer">
     <div className="panel-header"><div><h2>นำเข้าข้อมูลผังเมือง</h2><p className="muted-sub">ตรวจข้อมูลทุกแถวก่อนยืนยันบันทึก รองรับ Excel (.xlsx) และ CSV UTF-8</p></div>
-      <a className="btn-secondary" href="/api/imports/template.xlsx" download>ดาวน์โหลดแม่แบบ Excel</a>
+      <a className="btn-secondary" href={apiUrl('/imports/template.xlsx')} download>ดาวน์โหลดแม่แบบ Excel</a>
     </div>
     <p>นำเข้าได้ครั้งละ 1,000 รายการ ไฟล์ไม่เกิน 5 MB ต้องระบุชื่อผังเมืองและจังหวัด ชื่อผังเมืองในจังหวัดเดียวกันต้องไม่ซ้ำ</p>
     <form onSubmit={inspect} className="inline-controls">
@@ -52,6 +52,6 @@ export function DataTransferPage({ onImported }: { onImported: () => Promise<voi
       {preview.rows.length > 50 && <p>แสดงตัวอย่าง 50 แถวแรกจาก {preview.rows.length} แถวที่ผ่าน</p>}
       <button className="btn-primary" type="button" disabled={busy || preview.issues.length > 0 || !preview.validRows} onClick={() => void commit()}>ยืนยันนำเข้า {preview.validRows} รายการ</button>
     </section>}
-    <div className="section-box"><h3>ส่งออกข้อมูล Excel</h3><p>ดาวน์โหลดข้อมูลผังเมืองทั้งหมด พร้อมสถานภาพ ขั้นตอน และวันที่อัปเดตล่าสุด</p><a className="btn-secondary" href="/api/exports/plans.xlsx" download>ดาวน์โหลดข้อมูลทั้งหมด (.xlsx)</a></div>
+    <div className="section-box"><h3>ส่งออกข้อมูล Excel</h3><p>ดาวน์โหลดข้อมูลผังเมืองทั้งหมด พร้อมสถานภาพ ขั้นตอน และวันที่อัปเดตล่าสุด</p><a className="btn-secondary" href={apiUrl('/exports/plans.xlsx')} download>ดาวน์โหลดข้อมูลทั้งหมด (.xlsx)</a></div>
   </div>;
 }

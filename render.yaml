@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: upms-api
+    runtime: node
+    plan: free
+    rootDir: project-typescript-react-express-nodejs-api/server
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: 22.14.0
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: COOKIE_SAMESITE
+        value: none
+      - key: CORS_ORIGIN
+        sync: false
+      - key: UPMS_DB_PATH
+        value: ":memory:"
+      # Uses in-memory SQLite mockup database (seeded automatically on startup).
+      # Data resets on restart/redeploy. See server/sql/schema.sql for the SQL schema definition.
+      # For persistent SQLite storage later, mount a Render Disk at /var/data
+      # and set UPMS_DB_PATH=/var/data/upms.sqlite.

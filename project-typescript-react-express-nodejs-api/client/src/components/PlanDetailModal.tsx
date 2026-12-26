@@ -6,6 +6,7 @@ import { PlanFiles } from './PlanFiles';
 import { PlanHistory } from './PlanHistory';
 import { PlanMetadataEditor } from './PlanMetadataEditor';
 import { PlanWorkflow } from './PlanWorkflow';
+import { SkeletonDetail } from './Skeleton';
 import { DirectoryRecord } from '../data/navigation';
 
 interface PlanDetailModalProps {
@@ -118,7 +119,7 @@ export const PlanDetailModal: React.FC<PlanDetailModalProps> = ({
         <div className="modal-body">
           {error && <div className="alert-error" role="alert">{error}</div>}
           {loading ? (
-            <div className="loading-box">กำลังโหลดรายละเอียดผังเมือง...</div>
+            <SkeletonDetail />
           ) : !plan ? null : (
             <>
               <div className="detail-meta-grid">

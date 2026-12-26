@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { api } from '../api/client';
+import { api, apiUrl } from '../api/client';
 import { PlanAttachment } from '../types/operations';
+import { SkeletonLines } from './Skeleton';
 
 export function PlanFiles({ planId }: { planId: number }) {
   const [files, setFiles] = useState<PlanAttachment[]>([]);
@@ -41,6 +42,6 @@ export function PlanFiles({ planId }: { planId: number }) {
     <h4>แผนที่และเอกสารแนบ ({files.length})</h4><p className="muted-sub">รองรับ PNG, JPEG และ PDF ไฟล์ละไม่เกิน 5 MB สูงสุด 20 ไฟล์</p>
     {error && <p role="alert" className="alert-error">{error}</p>}
     <form onSubmit={upload} className="inline-controls"><label>เลือกไฟล์แนบ <input key={inputKey} type="file" aria-label="เลือกไฟล์แนบ" accept=".png,.jpg,.jpeg,.pdf" disabled={busy || loading} onChange={event => setSelected(event.target.files?.[0] ?? null)} /></label><button type="submit" className="btn-secondary" disabled={busy || loading || !selected || files.length >= 20}>{busy ? 'กำลังบันทึก...' : 'อัปโหลดไฟล์'}</button></form>
-    {loading ? <p>กำลังโหลดไฟล์แนบ...</p> : !files.length ? <p className="muted-sub">ยังไม่มีไฟล์แนบ</p> : <ul className="attachment-list">{files.map(file => <li key={file.id}><a href={`/api/plans/${planId}/attachments/${encodeURIComponent(file.id)}`} download={file.name}>{file.name}</a><span> {(file.size / 1024).toFixed(1)} KB · {new Date(file.createdAt).toLocaleDateString('th-TH')} </span><button className="btn-secondary" type="button" disabled={busy} onClick={() => void remove(file)} aria-label={`ลบไฟล์ ${file.name}`}>ลบ</button></li>)}</ul>}
+    {loading ? <SkeletonLines count={3} /> : !files.length ? <p className="muted-sub">ยังไม่มีไฟล์แนบ</p> : <ul className="attachment-list">{files.map(file => <li key={file.id}><a href={apiUrl(`/plans/${planId}/attachments/${encodeURIComponent(file.id)}`)} download={file.name}>{file.name}</a><span> {(file.size / 1024).toFixed(1)} KB · {new Date(file.createdAt).toLocaleDateString('th-TH')} </span><button className="btn-secondary" type="button" disabled={busy} onClick={() => void remove(file)} aria-label={`ลบไฟล์ ${file.name}`}>ลบ</button></li>)}</ul>}
   </section>;
 }

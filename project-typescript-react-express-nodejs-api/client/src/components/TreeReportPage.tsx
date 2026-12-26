@@ -3,6 +3,7 @@ import { api } from '../api/client';
 import { TREE_REPORT_BOTH_OWNERS_HTML, TREE_REPORT_CSS, TREE_REPORT_SINGLE_OWNER_HTML } from '../data/treeReportTemplate';
 import type { ProvinceInfo, StepDefinition } from '../types/plan';
 import { TreeReportList } from './TreeReportList';
+import { SkeletonReport } from './Skeleton';
 
 type TreeReport = Awaited<ReturnType<typeof api.getTreeReport>>;
 const getGroup = () => {
@@ -56,7 +57,7 @@ export function TreeReportPage() {
     else if (target.closest('[data-tree-help]')) setHelpPage(2);
   };
   if (error) return <div className="alert-error" role="alert">{error} <button className="btn-sm" onClick={() => setRevision(value => value + 1)}>ลองอีกครั้ง</button></div>;
-  if (!report) return <div className="loading-box" role="status">กำลังโหลดรายงานข้อมูลผังเมือง...</div>;
+  if (!report) return <SkeletonReport />;
   if (group) return <TreeReportList key={group} group={group} steps={steps} provinces={provinces}
     onBack={() => { window.location.hash = 'reports'; setGroup(''); window.scrollTo({ top: 0 }); }} onUpdated={refresh} />;
   const date = new Date(report.asOf).toLocaleDateString('th-TH', { timeZone: 'Asia/Bangkok', day: 'numeric', month: 'short', year: 'numeric' });

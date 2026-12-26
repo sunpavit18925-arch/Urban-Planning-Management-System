@@ -4,12 +4,13 @@ import { PlanHistory } from '../types/operations';
 import { UrbanPlan } from '../types/plan';
 import { fieldLabels, valueText } from './PlanHistory';
 import { downloadCsv } from '../utils/export';
+import { SkeletonCards } from './Skeleton';
 
 export function SystemPage() {
   const [summary, setSummary] = useState<Awaited<ReturnType<typeof api.getSystemSummary>> | null>(null);
   const [error, setError] = useState('');
   useEffect(() => { api.getSystemSummary().then(setSummary).catch(error => setError(error.message)); }, []);
-  return <div className="panel"><h2>สรุปการใช้งานระบบ</h2>{error && <div role="alert" className="alert-error">{error}</div>}{summary ? <><p>ข้อมูลวันที่ {summary.today} · ฐานข้อมูล {summary.database}</p><div className="report-summary">{[['ผังเมือง', summary.totalPlans], ['หมายเหตุ', summary.totalNotes], ['บัญชีที่ใช้งาน', summary.activeAccounts], ['เซสชันที่ใช้งาน', summary.activeSessions], ['เข้าสู่ระบบวันนี้', summary.visitsToday], ['ผู้ใช้งานวันนี้', summary.usersToday], ['รายการประวัติ', summary.historyEntries]].map(([label, value]) => <div key={String(label)}><strong>{value}</strong><span>{label}</span></div>)}</div><p>สถิติผู้ใช้นับจากการเข้าสู่ระบบหรือเปลี่ยนโหมดที่มีบันทึกกิจกรรมในวันนี้</p></> : <p>กำลังโหลด...</p>}</div>;
+  return <div className="panel"><h2>สรุปการใช้งานระบบ</h2>{error && <div role="alert" className="alert-error">{error}</div>}{summary ? <><p>ข้อมูลวันที่ {summary.today} · ฐานข้อมูล {summary.database}</p><div className="report-summary">{[['ผังเมือง', summary.totalPlans], ['หมายเหตุ', summary.totalNotes], ['บัญชีที่ใช้งาน', summary.activeAccounts], ['เซสชันที่ใช้งาน', summary.activeSessions], ['เข้าสู่ระบบวันนี้', summary.visitsToday], ['ผู้ใช้งานวันนี้', summary.usersToday], ['รายการประวัติ', summary.historyEntries]].map(([label, value]) => <div key={String(label)}><strong>{value}</strong><span>{label}</span></div>)}</div><p>สถิติผู้ใช้นับจากการเข้าสู่ระบบหรือเปลี่ยนโหมดที่มีบันทึกกิจกรรมในวันนี้</p></> : <SkeletonCards count={4} />}</div>;
 }
 export function HistoryPage({ onOpenPlan }: { onOpenPlan: (id: number) => void }) {
   const [history, setHistory] = useState<PlanHistory[]>([]);

@@ -3,6 +3,7 @@ import { api } from '../api/client';
 import type { ProvinceInfo, StepDefinition } from '../types/plan';
 import { TreeReportList } from './TreeReportList';
 import { PlanDetailModal } from './PlanDetailModal';
+import { SkeletonReport } from './Skeleton';
 
 type Report = Awaited<ReturnType<typeof api.getStatusReport>>;
 type Entry = Report['panels'][string][number];
@@ -79,7 +80,7 @@ export function StatusReportPage({ current = false, onBack }: { current?: boolea
   }, []);
   const go = (parts: string[]) => { window.location.hash = [root, ...parts].join('/'); setSelection(parts); };
   if (error) return <div className="alert-error" role="alert">{error} <button className="btn-sm" onClick={() => setRetry(value => value + 1)}>ลองอีกครั้ง</button></div>;
-  if (!data) return <p className="loading-box">กำลังโหลดรายงาน...</p>;
+  if (!data) return <SkeletonReport />;
   let selectedIds: number[] | undefined; let selectedTitle = '';
   if (selection[0] === 'list' || selection[0] === 'details') {
     if (current) {
