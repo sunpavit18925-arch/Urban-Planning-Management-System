@@ -17,6 +17,7 @@ import { InteractiveMap } from './components/InteractiveMap';
 import { AccountsPage, AuthPanel } from './components/AuthPanel';
 import { HistoryPage, SystemPage } from './components/SystemPages';
 import { SkeletonTable } from './components/Skeleton';
+import { ServerWakeupOverlay } from './components/ServerWakeupOverlay';
 import { directoryTabs, DirectoryKind, getTab, menuItems, NavTab } from './data/navigation';
 import {
   ActivityLog,
@@ -417,6 +418,7 @@ export function App() {
           }}
         />
       )}
+      <ServerWakeupOverlay />
     </div>
   );
 }

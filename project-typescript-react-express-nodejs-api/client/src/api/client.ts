@@ -23,6 +23,19 @@ let sessionReady = false;
 const CACHE_TTL_MS = 60_000;
 const responseCache = new Map<string, { data: unknown; timestamp: number }>();
 const inFlightGets = new Map<string, Promise<unknown>>();
+type ActivityListener = (state: { activeCount: number; startedAt: number | null }) => void;
+const activityListeners = new Set<ActivityListener>();
+let activeRequests = 0;
+let firstRequestStartedAt: number | null = null;
+function emitActivity(): void {
+  const snapshot = { activeCount: activeRequests, startedAt: firstRequestStartedAt };
+  for (const listener of activityListeners) listener(snapshot);
+}
+export function subscribeApiActivity(listener: ActivityListener): () => void {
+  activityListeners.add(listener);
+  listener({ activeCount: activeRequests, startedAt: firstRequestStartedAt });
+  return () => { activityListeners.delete(listener); };
+}
 export function invalidateApiCache(prefix?: string): void {
   if (!prefix) {
     responseCache.clear();
@@ -62,22 +75,31 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   if (!(init?.body instanceof FormData) && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
 
   const exec = (async () => {
-    const res = await fetch(apiUrl(path), {
-      ...init,
-      credentials: 'include',
-      headers,
-    });
-    if (!res.ok) {
-      const body = await res.json().catch(() => ({}));
-      throw new Error(body.error || `Request failed (${res.status})`);
+    if (activeRequests === 0) firstRequestStartedAt = Date.now();
+    activeRequests += 1;
+    emitActivity();
+    try {
+      const res = await fetch(apiUrl(path), {
+        ...init,
+        credentials: 'include',
+        headers,
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body.error || `Request failed (${res.status})`);
+      }
+      const data = (await res.json()) as T;
+      if (cacheable) {
+        responseCache.set(path, { data, timestamp: Date.now() });
+      } else if (!['GET', 'HEAD'].includes(method)) {
+        invalidateApiCache();
+      }
+      return data;
+    } finally {
+      activeRequests = Math.max(0, activeRequests - 1);
+      if (activeRequests === 0) firstRequestStartedAt = null;
+      emitActivity();
     }
-    const data = (await res.json()) as T;
-    if (cacheable) {
-      responseCache.set(path, { data, timestamp: Date.now() });
-    } else if (!['GET', 'HEAD'].includes(method)) {
-      invalidateApiCache();
-    }
-    return data;
   })();
 
   if (cacheable) {
